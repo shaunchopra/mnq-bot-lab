@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 data/FAKE_*
 .DS_Store
+data/*.csv
