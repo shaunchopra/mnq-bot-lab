@@ -17,13 +17,9 @@ def _parse_time(col: pd.Series) -> pd.DatetimeIndex:
         big = col.abs().max()
         unit = "ns" if big > 1e17 else "ms" if big > 1e12 else "s"
         return pd.DatetimeIndex(pd.to_datetime(col, unit=unit, utc=True))
-    parsed = pd.to_datetime(col, utc=False, format="mixed")
-    idx = pd.DatetimeIndex(parsed)
-    if idx.tz is None:
-        warnings.warn("CSV times have no timezone - assuming UTC. "
-                      "Export from TradingView with UNIX or ISO time to be safe.")
-        idx = idx.tz_localize("UTC")
-    return idx
+    t = col.astype(str).str.strip()
+    # utc=True handles mixed offsets (e.g. -05:00 and -04:00 across daylight saving)
+    return pd.DatetimeIndex(pd.to_datetime(t, utc=True, format="mixed"))
 
 
 def front_month(raw: pd.DataFrame, tcol: str) -> pd.DataFrame:
