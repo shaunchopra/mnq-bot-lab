@@ -26,9 +26,24 @@ def _parse_time(col: pd.Series) -> pd.DatetimeIndex:
     return idx
 
 
+def front_month(raw: pd.DataFrame, tcol: str) -> pd.DataFrame:
+    """Databento product files mix every contract (MNQH6, MNQM6...) and spreads (MNQH6-MNQM6).
+    Keep outrights only, then for each trading day keep the contract with the most volume."""
+    raw = raw[~raw["symbol"].astype(str).str.contains("-")].copy()
+    t = _parse_time(raw[tcol]).tz_convert(EXCHANGE_TZ)
+    raw["_day"] = (t + pd.Timedelta(hours=24 - SESSION_START_HOUR)).date
+    vol = raw.groupby(["_day", "symbol"])["volume"].sum()
+    best = vol.groupby(level=0).idxmax().map(lambda x: x[1])
+    keep = raw["symbol"].to_numpy() == raw["_day"].map(best).to_numpy()
+    return raw[keep].drop(columns="_day")
+
+
 def load_csv(path: str) -> pd.DataFrame:
     raw = pd.read_csv(path)
     raw.columns = [c.strip().lower() for c in raw.columns]
+    if "symbol" in raw.columns and raw["symbol"].nunique() > 1:
+        tc = next((c for c in TIME_COLS if c in raw.columns), None)
+        raw = front_month(raw, tc)
     tcol = next((c for c in TIME_COLS if c in raw.columns), None)
     if tcol is None:
         raise ValueError(f"{path}: no time column (expected one of {TIME_COLS})")

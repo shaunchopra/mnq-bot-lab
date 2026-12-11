@@ -26,6 +26,7 @@ def main(argv=None):
     ap.add_argument("--risk", type=float, default=450)
     ap.add_argument("--max-trades", type=int, default=2)
     ap.add_argument("--double-after-loss", action="store_true")
+    ap.add_argument("--timeframe", default="3min", help="resample bars (Databento is 1-minute)")
     ap.add_argument("--recent-days", type=int, default=20, help="also show the last N trading days")
     ap.add_argument("--out", default="reports/daily")
     args = ap.parse_args(argv)
@@ -33,6 +34,8 @@ def main(argv=None):
     today = dt.datetime.now(zoneinfo.ZoneInfo(LOCAL_TZ)).date()
     out_dir = os.path.join(args.out, str(today))
     df = dl.load(args.data)
+    if args.timeframe:
+        df = dl.resample(df, args.timeframe)
     acct = ACCOUNTS[args.account]
     desc = f"{df.index[0]:%Y-%m-%d} to {df.index[-1]:%Y-%m-%d}, {df['trading_day'].nunique()} trading days"
     good = "payout" if acct["phase"] == "funded" else "pass"

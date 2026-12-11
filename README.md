@@ -16,7 +16,7 @@ daily.py     run every strategy in strategies.DAILY, write one summary
 ## Setup (one time)
 
 1. Install Python 3.11+, then: `pip install -r requirements.txt`
-2. Check it works: `python -m pytest -q` (should say 11 passed)
+2. Check it works: `python -m pytest -q` (should say 12 passed)
 3. Smoke test on fake data: `python make_fake_data.py` then `python run.py --strategy orb_ny`
 4. **Delete `data/FAKE_mnq_3m.csv`** once you have real data. Fake data results mean nothing.
 
@@ -24,10 +24,13 @@ daily.py     run every strategy in strategies.DAILY, write one summary
 
 The tests are only as good as the data.
 
-1. **TradingView export (free with your Essential plan).** Open MNQ1! on 3m, scroll left until no more history loads, then use the layout menu (arrow next to the layout name) → **Export chart data**. Choose UNIX time. Save it into `data/`.
-   - Essential only loads **10,000 bars**, which is about **3 weeks of 3m data**. That's nowhere near enough to trust a backtest on its own.
-   - Export again every week. The loader merges files and removes duplicates, so your history grows.
-2. **Paid historical data, for years of history.** A futures data vendor like Databento sells CME 1-minute bars pay-as-you-go. Check their current pricing. Any CSV with `time/open/high/low/close/volume` columns works. Drop it in `data/`, and `--timeframe 3min` resamples it.
+1. **Databento (what we use).** Dataset `GLBX.MDP3`, product MNQ, schema `OHLCV-1m`, CSV, no compression. The full MNQ history (2019 onward) cost $14.98 from the free $125 sign-up credit.
+   - The file mixes every contract and spread. The loader keeps the highest-volume outright contract each day (the front month) automatically.
+   - Run with `--timeframe 3min` to turn the 1-minute bars into 3-minute bars.
+   - **Don't commit it to GitHub** (`data/*.csv` is gitignored). Vendor data can't be shared publicly.
+2. **TradingView export.** Needs the **Plus** plan or higher (Essential can't export), and only covers what's loaded on the chart (about a month of 3m bars). Not worth paying for.
+
+Any CSV with `time/open/high/low/close/volume` columns works.
 
 Aim for **at least 1 year** of data before you believe any result, and 2+ years is better.
 

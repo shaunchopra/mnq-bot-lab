@@ -132,3 +132,18 @@ def test_funded_payout():
     pnl = np.array([250.0, 150, 120, 300, 200])
     r = simulate_from(pnl, np.zeros_like(pnl), acct)
     assert r["result"] == "payout" and r["payout"] == 510
+
+
+def test_databento_front_month(tmp_path):
+    """Mixed contracts + spreads -> keep the highest-volume outright each day."""
+    from botlab.data import load
+    rows = []
+    for ts in ["2025-03-03T14:30:00Z", "2025-03-03T14:31:00Z"]:
+        rows.append((ts, "MNQH5", 21000, 21001, 20999, 21000.5, 5000))
+        rows.append((ts, "MNQM5", 21100, 21101, 21099, 21100.5, 50))
+        rows.append((ts, "MNQH5-MNQM5", -100, -99, -101, -100, 900000))
+    df = pd.DataFrame(rows, columns=["ts_event", "symbol", "open", "high", "low", "close", "volume"])
+    p = tmp_path / "glbx.ohlcv-1m.csv"
+    df.to_csv(p, index=False)
+    out = load(str(p))
+    assert len(out) == 2 and (out["open"] == 21000).all()
